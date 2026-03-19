@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Retail Kickz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root { color-scheme: light; }
+        body { background: white; color: black; font-family: sans-serif; -webkit-tap-highlight-color: transparent; }
+        .modal { display: none; position: fixed; inset: 0; width: 100%; height: 100%; background: white; z-index: 9999; overflow-y: auto; }
+        .modal-active { display: block; }
+        #sidebar-panel { transition: transform 0.3s ease; shadow: 20px 0 50px rgba(0,0,0,0.1); }
+        input { border-radius: 12px; border: 1px solid #e5e7eb; padding: 12px; font-size: 14px; background: #f9fafb; width: 100%; outline: none; }
+        input:focus { border-color: black; }
+    </style>
+</head>
+<body>
+
+    <nav class="border-b sticky top-0 bg-white/90 backdrop-blur-sm z-50 px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center">
+            <button onclick="openSidebar()" class="mr-4 text-2xl">☰</button>
+            <div id="display-store-name" class="text-xl font-black uppercase tracking-tighter">KICKZ.</div>
+        </div>
+        <button onclick="openCart()" class="bg-black text-white px-5 py-2 rounded-full text-[10px] font-black uppercase">Bag (<span id="cart-count">0</span>)</button>
+    </nav>
+
+    <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-[100] hidden" onclick="closeSidebar()"></div>
+    <div id="sidebar-panel" class="fixed inset-y-0 left-0 w-72 bg-white z-[101] -translateX-full p-8 border-r">
+        <div class="flex justify-between items-center mb-10">
+            <span class="text-[10px] font-black uppercase text-gray-400">Menu</span>
+            <button onclick="closeSidebar()" class="text-2xl">✕</button>
+        </div>
+        <div class="space-y-6">
+            <a id="nav-tiktok" href="#" target="_blank" class="block text-3xl font-black italic">TikTok</a>
+            <a id="nav-insta" href="#" target="_blank" class="block text-3xl font-black italic">Instagram</a>
+        </div>
+    </div>
+
+    <main class="max-w-7xl mx-auto px-6 py-8">
+        <div id="shoeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+    </main>
+
+    <div id="cart-modal" class="modal">
+        <div class="max-w-xl mx-auto px-6 py-10">
+            <button onclick="closeModals()" class="font-black text-xs underline uppercase mb-8">← Back</button>
+            <h2 class="text-4xl font-black mb-6 italic uppercase">Your Bag</h2>
+            
+            <div id="cart-items" class="space-y-3 mb-6 border-b pb-6 text-sm font-bold"></div>
+            
+            <div class="space-y-2 mb-8 bg-gray-50 p-6 rounded-[32px]">
+                <div class="flex justify-between text-xs font-bold text-gray-400 uppercase"><span>Items</span><span id="sub-total">$0.00</span></div>
+                <div class="flex justify-between text-xs font-bold text-gray-400 uppercase"><span>Delivery</span><span id="display-del-fee">$0.00</span></div>
+                <div class="flex justify-between text-2xl font-black pt-4 border-t mt-2"><span>Total</span><span id="cart-total">$0.00</span></div>
+            </div>
+
+            <div class="space-y-3">
+                <input type="text" id="cust-city" placeholder="City">
+                <input type="text" id="cust-district" placeholder="District">
+                <input type="text" id="cust-building" placeholder="Building, Floor, Apt">
+                <input type="tel" id="cust-phone" placeholder="Phone Number">
+                <div class="flex gap-2 pt-2">
+                    <button onclick="setPayment('COD')" id="pay-cod-btn" class="flex-1 py-4 rounded-2xl font-black text-[10px] bg-black text-white uppercase border-2 border-black">COD</button>
+                    <button onclick="setPayment('WHISH')" id="pay-whish-btn" class="flex-1 py-4 rounded-2xl font-black text-[10px] bg-white text-black border-2 border-black uppercase">Whish</button>
+                </div>
+                <button onclick="processOrder()" class="w-full bg-black text-white py-5 rounded-2xl font-black uppercase text-sm mt-4">Complete Order</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="employee-page" class="modal">
+        <div class="max-w-4xl mx-auto px-6 py-10">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-3xl font-black italic uppercase">Portal</h2>
+                <button onclick="closeModals()" class="text-red-500 font-black uppercase text-xs">Exit</button>
+            </div>
+            
+            <button onclick="addNewShoe()" class="w-full bg-black text-white p-4 rounded-2xl font-black uppercase mb-8">+ Add New Item</button>
+            <div id="admin-list" class="grid gap-4 mb-10"></div>
+            
+            <h3 class="font-black text-xs uppercase text-blue-600 mb-4">Orders</h3>
+            <div id="order-manager-list" class="space-y-3 mb-10"></div>
+
+            <div class="bg-gray-100 p-6 rounded-3xl space-y-4">
+                <p class="text-[10px] font-black uppercase text-gray-400">Store Settings</p>
+                <input type="text" id="edit-store-name" onchange="updateSettings()" placeholder="Store Name">
+                <input type="text" id="edit-whish-num" onchange="updateSettings()" placeholder="Whish Number">
+                <input type="number" id="edit-del-fee" onchange="updateSettings()" placeholder="Delivery Fee ($)">
+                <input type="text" id="edit-tiktok" onchange="updateSettings()" placeholder="TikTok Link">
+                <input type="text" id="edit-insta" onchange="updateSettings()" placeholder="Instagram Link">
+            </div>
+        </div>
+    </div>
+
+    <div id="whish-redirect-screen" class="modal">
+        <div class="max-w-md mx-auto px-8 py-20 text-center">
+            <h2 class="text-3xl font-black mb-6">WHISH PAY</h2>
+            <div class="bg-orange-50 p-8 rounded-3xl border border-orange-200 mb-8">
+                <div id="display-whish-num" class="text-3xl font-black mb-2 tracking-tighter"></div>
+                <p class="text-sm font-bold">Pay: <span id="display-order-total" class="text-black"></span></p>
+            </div>
+            <button id="whatsapp-btn" class="w-full bg-green-500 text-white py-5 rounded-2xl font-black uppercase text-sm mb-4 italic">Send WhatsApp Receipt</button>
+            <button onclick="closeModals()" class="text-xs font-black uppercase text-gray-400 underline">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // DATA PERSISTENCE
+        let shoes = JSON.parse(localStorage.getItem('RK_SHOES')) || [];
+        let settings = JSON.parse(localStorage.getItem('RK_SETTINGS')) || {storeName:"KICKZ.", whishNum:"70 000 000", delFee:0, tiktok:"#", insta:"#"};
+        let orders = JSON.parse(localStorage.getItem('RK_ORDERS')) || [];
+        let cart = []; 
+        let currentPayment = 'COD';
+
+        function saveData() { 
+            localStorage.setItem('RK_SHOES', JSON.stringify(shoes)); 
+            localStorage.setItem('RK_SETTINGS', JSON.stringify(settings)); 
+            localStorage.setItem('RK_ORDERS', JSON.stringify(orders)); 
+        }
+
+        // SIDEBAR
+        function openSidebar() {
+            document.getElementById('sidebar-panel').style.transform = "translateX(0)";
+            document.getElementById('sidebar-overlay').classList.remove('hidden');
+        }
+        function closeSidebar() {
+            document.getElementById('sidebar-panel').style.transform = "translateX(-100%)";
+            document.getElementById('sidebar-overlay').classList.add('hidden');
+        }
+
+        // CART LOGIC
+        function updateCartUI() {
+            // Re-fetch settings from storage just in case it was updated in portal
+            settings = JSON.parse(localStorage.getItem('RK_SETTINGS')) || settings;
+            
+            const sub = cart.reduce((s,i) => s + i.price, 0);
+            const fee = parseFloat(settings.delFee) || 0;
+            
+            document.getElementById('cart-count').innerText = cart.length;
+            document.getElementById('sub-total').innerText = "$" + sub.toFixed(2);
+            document.getElementById('display-del-fee').innerText = "$" + fee.toFixed(2);
+            document.getElementById('cart-total').innerText = "$" + (sub + fee).toFixed(2);
+            
+            document.getElementById('cart-items').innerHTML = cart.map((item, idx) => `
+                <div class="flex justify-between items-center"><span>${item.name}</span><button onclick="removeFromCart(${idx})" class="text-red-500">✕</button></div>
+            `).join('') || '<p class="text-gray-400 font-normal">Your bag is empty.</p>';
+        }
+
+        function addToCart(id) {
+            cart.push(shoes.find(s => s.id === id));
+            updateCartUI();
+        }
+
+        function removeFromCart(idx) {
+            cart.splice(idx, 1);
+            updateCartUI();
+        }
+
+        function processOrder() {
+            const ph = document.getElementById('cust-phone').value;
+            if(!ph || cart.length === 0) return alert("Fill out phone & add items.");
+            const transID = "RK-" + Math.floor(Math.random() * 90000);
+            const fee = parseFloat(settings.delFee) || 0;
+            const total = cart.reduce((s,i) => s + i.price, 0) + fee;
+            
+            orders.push({id: transID, phone: ph, city: document.getElementById('cust-city').value, items: cart.map(i=>i.name).join(", "), total: total.toFixed(2), method: currentPayment});
+            saveData();
+            
+            if(currentPayment === 'WHISH') {
+                document.getElementById('display-whish-num').innerText = settings.whishNum;
+                document.getElementById('display-order-total').innerText = "$" + total.toFixed(2);
+                document.getElementById('whatsapp-btn').onclick = () => window.open(`https://wa.me/961${settings.whishNum.replace(/\s/g, '')}?text=Order%20${transID}`);
+                document.getElementById('whish-redirect-screen').classList.add('modal-active');
+            } else { alert("Order Confirmed!"); closeModals(); }
+            cart = []; updateCartUI();
+        }
+
+        // RENDER FUNCTIONS
+        function renderShop() {
+            document.getElementById('display-store-name').innerText = settings.storeName;
+            document.getElementById('nav-tiktok').href = settings.tiktok;
+            document.getElementById('nav-insta').href = settings.insta;
+            document.getElementById('shoeGrid').innerHTML = shoes.map(s => `
+                <div class="border p-4 rounded-3xl">
+                    <img src="${s.img}" class="h-64 w-full object-cover rounded-2xl mb-4">
+                    <h3 class="font-black text-xs uppercase">${s.name}</h3>
+                    <p class="text-xs text-gray-400 font-bold mb-4">$${s.price}</p>
+                    <button onclick="addToCart(${s.id})" class="w-full bg-black text-white py-4 rounded-2xl font-black text-[9px] uppercase">Add to Bag</button>
+                </div>
+            `).join('') || '<p class="col-span-full text-center py-20 text-gray-400">Shop is empty.</p>';
+        }
+
+        function renderAdmin() {
+            document.getElementById('edit-store-name').value = settings.storeName;
+            document.getElementById('edit-whish-num').value = settings.whishNum;
+            document.getElementById('edit-del-fee').value = settings.delFee;
+            document.getElementById('edit-tiktok').value = settings.tiktok;
+            document.getElementById('edit-insta').value = settings.insta;
+            document.getElementById('admin-list').innerHTML = shoes.map(s => `
+                <div class="bg-gray-50 p-4 rounded-2xl border flex flex-col gap-2">
+                    <input type="text" onchange="updateItem(${s.id}, 'name', this.value)" value="${s.name}" class="uppercase font-bold">
+                    <input type="text" onchange="updateItem(${s.id}, 'img', this.value)" value="${s.img}" class="text-[10px]">
+                    <div class="flex justify-between items-center"><input type="number" onchange="updateItem(${s.id}, 'price', this.value)" value="${s.price}" class="w-20"><button onclick="deleteShoe(${s.id})" class="text-red-500 font-black text-xs">DEL</button></div>
+                </div>
+            `).join('');
+        }
+
+        function renderOrderManager() {
+            document.getElementById('order-manager-list').innerHTML = orders.map(o => `
+                <div class="border rounded-xl p-4 text-[10px] font-black uppercase">
+                    <div class="flex justify-between"><span>${o.id}</span><span>$${o.total}</span></div>
+                    <div class="text-gray-400 mt-1">${o.phone} | ${o.items}</div>
+                    <button onclick="deleteOrder('${o.id}')" class="text-red-500 mt-2 block">Archive</button>
+                </div>
+            `).reverse().join('');
+        }
+
+        // UTILS
+        window.addEventListener('keydown', (e) => { if(e.altKey && e.key.toLowerCase() === 'g') login(); });
+        function login() { if(prompt("Pass:") === "admin123") { document.getElementById('employee-page').classList.add('modal-active'); renderAdmin(); renderOrderManager(); } }
+        function updateItem(id, f, v) { const i = shoes.findIndex(s=>s.id===id); shoes[i][f] = (f==='price')?parseFloat(v):v; saveData(); renderShop(); }
+        function addNewShoe() { shoes.push({id:Date.now(), name:"New Shoe", price:0, img:""}); saveData(); renderAdmin(); renderShop(); }
+        function deleteShoe(id) { shoes = shoes.filter(s=>s.id!==id); saveData(); renderAdmin(); renderShop(); }
+        function deleteOrder(id) { orders = orders.filter(o=>o.id!==id); saveData(); renderOrderManager(); }
+        function setPayment(t) { currentPayment = t; document.getElementById('pay-cod-btn').style.background = t==='COD'?'black':'white'; document.getElementById('pay-cod-btn').style.color = t==='COD'?'white':'black'; document.getElementById('pay-whish-btn').style.background = t==='WHISH'?'black':'white'; document.getElementById('pay-whish-btn').style.color = t==='WHISH'?'white':'black'; }
+        function updateSettings() { 
+            settings.storeName = document.getElementById('edit-store-name').value; 
+            settings.whishNum = document.getElementById('edit-whish-num').value; 
+            settings.delFee = document.getElementById('edit-del-fee').value; 
+            settings.tiktok = document.getElementById('edit-tiktok').value; 
+            settings.insta = document.getElementById('edit-insta').value; 
+            saveData(); renderShop(); updateCartUI(); 
+        }
+        function openCart() { document.getElementById('cart-modal').classList.add('modal-active'); updateCartUI(); }
+        function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('modal-active')); }
+        
+        renderShop();
+    </script>
+</body>
+</html>
